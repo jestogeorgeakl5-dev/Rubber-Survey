@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rubber Survey</title>
+
+<style>
+body {
+font-family: Arial, sans-serif;
+background: #e8f5e9;
+margin: 0;
+}
+.container {
+width: 95%;
+max-width: 700px;
+margin: 25px auto;
+background: #fff;
+padding: 20px;
+border-radius: 10px;
+}
+h2 {
+text-align: center;
+color: #2e7d32;
+}
+input, select {
+width: 100%;
+padding: 10px;
+margin: 8px 0;
+}
+button {
+width: 100%;
+padding: 12px;
+background: #2e7d32;
+color: white;
+border: none;
+border-radius: 5px;
+margin-top: 10px;
+}
+.hidden { display: none; }
+
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 12px;
+}
+th, td {
+border: 1px solid #ccc;
+padding: 6px;
+text-align: left;
+}
+th {
+background: #e0f2f1;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="container" id="loginPage">
+<h2>Login</h2>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="error" style="color:red;text-align:center;"></p>
+</div>
+
+<!-- HOME -->
+<div class="container hidden" id="homePage">
+<h2>RUBBER SURVEY</h2>
+<button onclick="openSurvey('option1')">Rubber Farmer</button>
+<button onclick="openSurvey('option2')">Not a Rubber Farmer</button>
+<button onclick="openSurvey('option3')">Rubber Farmer But Not Producing Rubber Products</button>
+
+<!-- ADMIN BUTTON (Jesto only) -->
+<button id="adminBtn" class="hidden" onclick="openAdmin()">Admin View</button>
+</div>
+
+<!-- SURVEY -->
+<div class="container hidden" id="surveyPage">
+<h2 id="surveyTitle"></h2>
+
+<input id="name" placeholder="Name">
+<input id="phone" placeholder="Phone No">
+
+<select id="panchayat">
+<option value="">Select Panchayat</option>
+<option>Aralam</option><option>Ayyankunnu</option><option>Kanichar</option>
+<option>Kelakam</option><option>Kottiyoor</option><option>Muzhakkunnu</option>
+<option>Padiyoor</option><option>Payam</option><option>Thillankeri</option><option>Ulikkal</option>
+</select>
+
+<input id="ward" placeholder="Ward">
+<input id="land" placeholder="Land (Acre/Cent)">
+<input id="rubbers" placeholder="Number of Rubbers">
+
+<select id="mainSelect"></select>
+<input id="other" placeholder="If Others, mention">
+<input id="dealer" placeholder="Dealer Name & Place">
+
+<select id="geo">
+<option>Yes</option>
+<option>No</option>
+</select>
+
+<button onclick="submitSurvey()">Submit</button>
+</div>
+
+<!-- ADMIN VIEW -->
+<div class="container hidden" id="adminPage">
+<h2>Admin View – Jesto</h2>
+
+<table>
+<thead>
+<tr>
+<th>User</th><th>Survey</th><th>Name</th><th>Phone</th>
+<th>Panchayat</th><th>Ward</th><th>Land</th><th>Rubbers</th>
+<th>Main</th><th>Other</th><th>Dealer</th><th>Geo</th>
+</tr>
+</thead>
+<tbody id="adminTable"></tbody>
+</table>
+
+<button onclick="downloadAll()">Download Excel</button>
+<button onclick="backHome()">Back to Home</button>
+</div>
+
+<script>
+let currentUser = "";
+let surveyType = "";
+let allResponses = [];
+
+function login() {
+const users = ["Jesto","Jofin","Shajan","Dhanya","Akshay","Biju","Rajeevan","Rajesh"];
+if (users.includes(username.value.trim()) && password.value === "Priya123") {
+currentUser = username.value.trim();
+loginPage.classList.add("hidden");
+homePage.classList.remove("hidden");
+
+if (currentUser === "Jesto") {
+adminBtn.classList.remove("hidden");
+}
+} else {
+error.innerText = "Invalid Username or Password";
+}
+}
+
+function openSurvey(type) {
+surveyType = type;
+homePage.classList.add("hidden");
+surveyPage.classList.remove("hidden");
+
+land.style.display = rubbers.style.display = dealer.style.display = "block";
+
+if (type === "option1") {
+surveyTitle.innerText = "Rubber Farmer Survey";
+mainSelect.innerHTML = `
+<option>Rubber Sheet</option>
+<option>Field Coagulam</option>
+<option>Latex</option>
+<option>Others</option>`;
+}
+
+if (type === "option2") {
+surveyTitle.innerText = "Not a Rubber Farmer Survey";
+land.style.display = rubbers.style.display = dealer.style.display = "none";
+mainSelect.innerHTML = "";
+}
+
+if (type === "option3") {
+surveyTitle.innerText = "Not Producing Rubber Survey";
+mainSelect.innerHTML = `
+<option>Unavailability of tappers</option>
+<option>Wild life attack</option>
+<option>Lack of pricing</option>
+<option>Others</option>`;
+}
+}
+
+function submitSurvey() {
+const row = [
+currentUser, surveyType, name.value, phone.value,
+panchayat.value, ward.value, land.value, rubbers.value,
+mainSelect.value, other.value, dealer.value, geo.value
+];
+allResponses.push(row);
+
+resetForm();
+surveyPage.classList.add("hidden");
+homePage.classList.remove("hidden");
+}
+
+function openAdmin() {
+homePage.classList.add("hidden");
+adminPage.classList.remove("hidden");
+
+adminTable.innerHTML = "";
+allResponses.forEach(r => {
+const tr = document.createElement("tr");
+r.forEach(c => {
+const td = document.createElement("td");
+td.innerText = c;
+tr.appendChild(td);
+});
+adminTable.appendChild(tr);
+});
+}
+
+function downloadAll() {
+let csv = "Username,SurveyType,Name,Phone,Panchayat,Ward,Land,Rubbers,Main,Other,Dealer,Geo\n";
+allResponses.forEach(r => csv += r.join(",") + "\n");
+
+const blob = new Blob([csv], { type: "text/csv" });
+const link = document.createElement("a");
+link.href = URL.createObjectURL(blob);
+link.download = "Rubber_Survey_All_Responses.csv";
+link.click();
+}
+
+function backHome() {
+adminPage.classList.add("hidden");
+homePage.classList.remove("hidden");
+}
+
+function resetForm() {
+document.querySelectorAll("input").forEach(i => i.value = "");
+document.querySelectorAll("select").forEach(s => s.selectedIndex = 0);
+}
+</script>
+
+</body>
+</html>
